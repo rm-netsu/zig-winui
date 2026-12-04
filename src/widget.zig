@@ -24,6 +24,8 @@ pub const WidgetKind = enum {
     radio,
     listbox,
     combobox,
+    listview,
+    treeview,
 };
 
 pub const Widget = struct {
@@ -45,6 +47,20 @@ pub const Widget = struct {
 
         /// "Natural" size at the current font/DPI - for layout.
         measure: *const fn (widget: *Widget) geometry.Size,
+
+        /// Delivers a WM_NOTIFY notification (comctl32 controls:
+        /// ListView, TreeView, ...). Returns the LRESULT for the message;
+        /// `null` - the control does not use WM_NOTIFY (the message is
+        /// handled by DefWindowProc).
+        notify: ?*const fn (
+            widget: *Widget,
+            hdr: *const win32.comctl32.NMHDR,
+        ) win32.LRESULT = null,
+
+        /// Additional theme handling after the general uxtheme
+        /// (SetWindowTheme) - for example, the control's own color
+        /// messages; `null` - nothing extra is required.
+        applyTheme: ?*const fn (widget: *Widget, dark: bool) void = null,
     };
 
     /// Control kind.
@@ -380,6 +396,8 @@ pub fn darkThemeClass(class: []const u16) ?[*:0]const u16 {
         std.unicode.utf8ToUtf16LeStringLiteral("LISTBOX"),
         std.unicode.utf8ToUtf16LeStringLiteral("COMBOBOX"),
         std.unicode.utf8ToUtf16LeStringLiteral("STATIC"),
+        std.unicode.utf8ToUtf16LeStringLiteral("SysListView32"),
+        std.unicode.utf8ToUtf16LeStringLiteral("SysTreeView32"),
     };
     for (names) |n| {
         if (std.mem.eql(u16, n, class)) return dark;
@@ -403,5 +421,12 @@ pub const classes = struct {
     );
     pub const combobox = std.unicode.utf8ToUtf16LeStringLiteral(
         "COMBOBOX",
+    );
+    /// Common Controls v6 (comctl32): item views.
+    pub const listview = std.unicode.utf8ToUtf16LeStringLiteral(
+        "SysListView32",
+    );
+    pub const treeview = std.unicode.utf8ToUtf16LeStringLiteral(
+        "SysTreeView32",
     );
 };

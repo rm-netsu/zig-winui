@@ -88,6 +88,8 @@ pub const CheckBox = @import("controls/checkbox.zig").CheckBox;
 pub const RadioButton = @import("controls/radio.zig").RadioButton;
 pub const ListBox = @import("controls/listbox.zig").ListBox;
 pub const ComboBox = @import("controls/combobox.zig").ComboBox;
+pub const ListView = @import("controls/listview.zig").ListView;
+pub const TreeView = @import("controls/treeview.zig").TreeView;
 
 // --- Удобные реэкспорты -------------------------------------------------------
 
@@ -104,4 +106,4 @@ pub const Rect = geometry.Rect;
 pub const Insets = geometry.Insets;
 pub const Handler = events.Handler;
 
-pub const version = "0.1.0";
+pub const version = "0.2.0";

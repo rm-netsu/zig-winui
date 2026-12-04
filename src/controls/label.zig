@@ -98,7 +98,7 @@ pub const Label = struct {
         _ = win32.user32.SetWindowLongPtrW(
             self.base.handle,
             win32.user32.GWL.STYLE,
-            @as(isize, @bitCast(cleared | value.style())),
+            @as(isize, @as(i32, @bitCast(cleared | value.style()))),
         );
         _ = win32.user32.SetWindowPos(
             self.base.handle,

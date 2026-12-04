@@ -67,4 +67,25 @@ pub fn build(b: *std.Build) void {
     if (b.args) |args| run_cmd.addArgs(args);
     const run_step = b.step("run", "Run the demo app");
     run_step.dependOn(&run_cmd.step);
+
+    // API completeness check (compilation only; lazy analysis compiles
+    // just what is referenced, so all public declarations are referenced
+    // explicitly): zig build -Dtarget=x86_64-windows api-check
+    const api_check = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/api_check.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{
+                .{ .name = "winui", .module = winui_mod },
+            },
+        }),
+    });
+    const api_check_step = b.step(
+        "api-check",
+        "Verify that the entire public API compiles for the target",
+    );
+    api_check_step.dependOn(&api_check.step);
+    // the full build also verifies the API
+    b.getInstallStep().dependOn(&api_check.step);
 }

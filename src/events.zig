@@ -19,9 +19,11 @@ const std = @import("std");
 const geometry = @import("geometry.zig");
 const widget_mod = @import("widget.zig");
 const window_mod = @import("window.zig");
+const win32 = @import("win32/win32.zig");
 
 const Widget = widget_mod.Widget;
 const Window = window_mod.Window;
+const HTREEITEM = win32.comctl32.HTREEITEM;
 
 /// Handler for events of type E.
 pub fn Handler(comptime E: type) type {
@@ -109,6 +111,47 @@ pub const SelectionEvent = struct {
 pub const ItemActivateEvent = struct {
     source: *Widget,
     index: i32 = -1,
+};
+
+/// Toggle of a ListView checkbox.
+pub const ItemCheckEvent = struct {
+    source: *Widget,
+    index: i32 = -1,
+    checked: bool,
+};
+
+/// Click on a ListView column header.
+pub const ColumnClickEvent = struct {
+    source: *Widget,
+    column: i32,
+};
+
+/// TreeView item selection (TVN_SELCHANGED).
+pub const TreeSelectionEvent = struct {
+    source: *Widget,
+    old: ?HTREEITEM,
+    new: ?HTREEITEM,
+    text_len: usize = 0,
+    text_buf: [256]u8 = undefined,
+
+    /// Text of the newly selected item (valid inside the handler).
+    pub fn text(self: *const TreeSelectionEvent) []const u8 {
+        return self.text_buf[0..self.text_len];
+    }
+};
+
+/// Activation (double-click/Enter) of a TreeView item.
+pub const TreeItemEvent = struct {
+    source: *Widget,
+    item: ?HTREEITEM,
+};
+
+/// Expansion/collapse of a TreeView item (TVN_ITEMEXPANDED).
+pub const TreeExpandEvent = struct {
+    source: *Widget,
+    item: ?HTREEITEM,
+    /// true - expanded, false - collapsed.
+    expanded: bool,
 };
 
 /// Window close request — can be cancelled.

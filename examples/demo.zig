@@ -4,6 +4,8 @@
 //! a menu with accelerators and checkboxes, a context menu,
 //! controls (labels, an edit box with a placeholder, a checkbox,
 //! a radio button group, a combo box, a list box),
+//! a ListView table (columns, checkboxes, multi-selection) and a
+//! TreeView hierarchy,
 //! VBox/HBox layout with alignment and explicit sizes, file dialogs,
 //! MessageBox, a timer, dark theme (DWM title bar + controls + CTLCOLOR),
 //! window close confirmation (cancellable event), and DPI change handling.
@@ -22,6 +24,12 @@ const CloseEvent = winui.events.CloseEvent;
 const ResizeEvent = winui.events.ResizeEvent;
 const TimerEvent = winui.events.TimerEvent;
 const MenuEvent = winui.events.MenuEvent;
+const ItemActivateEvent = winui.events.ItemActivateEvent;
+const ItemCheckEvent = winui.events.ItemCheckEvent;
+const ColumnClickEvent = winui.events.ColumnClickEvent;
+const TreeSelectionEvent = winui.events.TreeSelectionEvent;
+const TreeItemEvent = winui.events.TreeItemEvent;
+const TreeExpandEvent = winui.events.TreeExpandEvent;
 
 /// Menu item identifiers (passed in events).
 const MenuId = struct {
@@ -40,6 +48,8 @@ const Demo = struct {
     name_edit: *winui.Edit,
     style_combo: *winui.ComboBox,
     events_list: *winui.ListBox,
+    files_list: *winui.ListView,
+    settings_tree: *winui.TreeView,
     status: *winui.Label,
     dark_check: *winui.CheckBox,
     timer_button: *winui.Button,
@@ -107,6 +117,46 @@ pub fn main(init: std.process.Init) !void {
     );
     const events_list = try window.addListBox(.{});
 
+    // -----------------------------------------------------------------
+    // Item views: TreeView + ListView
+    // -----------------------------------------------------------------
+    const settings_tree = try window.addTreeView(.{});
+    const cat_general = settings_tree.insert(.{ .text = "General", .expanded = true });
+    _ = settings_tree.insertChild(cat_general, "Startup");
+    _ = settings_tree.insertChild(cat_general, "Notifications");
+    const cat_appearance = settings_tree.insert(.{ .text = "Appearance", .expanded = true });
+    _ = settings_tree.insertChild(cat_appearance, "Theme");
+    _ = settings_tree.insertChild(cat_appearance, "Fonts");
+    _ = settings_tree.insertChild(cat_appearance, "Colors");
+    const cat_advanced = settings_tree.insert(.{ .text = "Advanced" });
+    _ = settings_tree.insertChild(cat_advanced, "Hotkeys");
+
+    const files_list = try window.addListView(.{
+        .columns = &.{
+            .{ .text = "Name", .width = 140 },
+            .{ .text = "Type", .width = 90 },
+            .{ .text = "Size", .width = 80, .alignment = .right },
+        },
+        .checkboxes = true,
+    });
+    const files = [_][3][]const u8{
+        .{ "notes.txt", "Text", "2 KB" },
+        .{ "report.docx", "Document", "148 KB" },
+        .{ "photo.png", "Image", "3.1 MB" },
+        .{ "archive.zip", "Archive", "402 KB" },
+        .{ "source.zig", "Source", "17 KB" },
+        .{ "music.mp3", "Audio", "5.4 MB" },
+        .{ "table.xlsx", "Table", "89 KB" },
+    };
+    for (files) |row| {
+        const idx = files_list.add(row[0]);
+        if (idx >= 0) {
+            files_list.setItemText(idx, 1, row[1]);
+            files_list.setItemText(idx, 2, row[2]);
+        }
+    }
+    if (files_list.itemCount() > 0) files_list.setChecked(0, true);
+
     const clear_btn = try window.addButton(
         .{ .text = "Clear log" },
     );
@@ -142,6 +192,12 @@ pub fn main(init: std.process.Init) !void {
         16,
         .{},
     );
+    const explorer = try winui.layout.Box.create(
+        alloc,
+        .horizontal,
+        10,
+        .{},
+    );
     const row3 = try winui.layout.Box.create(
         alloc,
         .horizontal,
@@ -161,14 +217,19 @@ pub fn main(init: std.process.Init) !void {
         .{ .alignment = .center, .width = 170 },
     );
 
+    // tree of settings + file table
+    try explorer.add(settings_tree, .{ .width = 230 });
+    try explorer.add(files_list, .{ .expand = true });
+
     try row3.add(clear_btn, .{ .alignment = .center });
     try row3.add(open_btn, .{ .alignment = .center });
     try row3.add(timer_btn, .{ .alignment = .center });
 
     try root.add(row1, .{});
     try root.add(row2, .{});
+    try root.add(explorer, .{ .expand = true });
     try root.add(events_lbl, .{});
-    try root.add(events_list, .{ .expand = true });
+    try root.add(events_list, .{});
     try root.add(row3, .{});
     try root.add(status, .{});
     window.setRoot(root);
@@ -244,6 +305,13 @@ pub fn main(init: std.process.Init) !void {
     dark_check.onToggle = .init(d, onDarkToggle);
     style_combo.onSelection = .init(d, onStyleSelected);
     events_list.onSelection = .init(d, onListSelected);
+    settings_tree.onSelection = .init(d, onTreeSelected);
+    settings_tree.onItemActivate = .init(d, onTreeActivate);
+    settings_tree.onItemExpand = .init(d, onTreeExpand);
+    files_list.onSelection = .init(d, onFileSelected);
+    files_list.onItemActivate = .init(d, onFileActivate);
+    files_list.onItemCheck = .init(d, onFileCheck);
+    files_list.onColumnClick = .init(d, onFileColumn);
     clear_btn.onClick = .init(d, onClearBtn);
     open_btn.onClick = .init(d, onOpenBtn);
     timer_btn.onClick = .init(d, onTimerToggle);
@@ -260,6 +328,8 @@ pub fn main(init: std.process.Init) !void {
         .name_edit = name_edit,
         .style_combo = style_combo,
         .events_list = events_list,
+        .files_list = files_list,
+        .settings_tree = settings_tree,
         .status = status,
         .dark_check = dark_check,
         .timer_button = timer_btn,
@@ -487,6 +557,55 @@ fn onStyleSelected(d: *Demo, e: *SelectionEvent) void {
 
 fn onListSelected(d: *Demo, e: *SelectionEvent) void {
     log(d, "selected log row #{d}", .{e.index + 1});
+}
+
+fn onTreeSelected(d: *Demo, e: *TreeSelectionEvent) void {
+    log(d, "settings: {s}", .{e.text()});
+}
+
+fn onTreeActivate(d: *Demo, e: *TreeItemEvent) void {
+    _ = e;
+    log(d, "settings: item activated (double-click)", .{});
+}
+
+fn onTreeExpand(d: *Demo, e: *TreeExpandEvent) void {
+    const action = if (e.expanded) "expanded" else "collapsed";
+    if (d.settings_tree.itemText(d.app.alloc, e.item orelse return) catch null) |txt| {
+        defer d.app.alloc.free(txt);
+        log(d, "settings: {s} ({s})", .{ txt, action });
+    }
+}
+
+fn onFileSelected(d: *Demo, e: *SelectionEvent) void {
+    _ = e;
+    log(
+        d,
+        "files: selected {d} item(s)",
+        .{d.files_list.selectedCount()},
+    );
+}
+
+fn onFileActivate(d: *Demo, e: *ItemActivateEvent) void {
+    if (e.index < 0) return;
+    const name = d.files_list.itemText(
+        d.app.alloc,
+        e.index,
+        0,
+    ) catch return;
+    defer d.app.alloc.free(name);
+    log(d, "files: open {s}", .{name});
+}
+
+fn onFileCheck(d: *Demo, e: *ItemCheckEvent) void {
+    log(
+        d,
+        "files: #{d} {s}",
+        .{ e.index + 1, if (e.checked) "checked" else "unchecked" },
+    );
+}
+
+fn onFileColumn(d: *Demo, e: *ColumnClickEvent) void {
+    log(d, "files: sort by column #{d}", .{e.column + 1});
 }
 
 /// Appends a line to the log and scrolls the list to it.

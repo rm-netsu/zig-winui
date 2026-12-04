@@ -134,7 +134,9 @@ pub const App = struct {
             const icc: win32.comctl32.INITCOMMONCONTROLS = .{
                 .dwSize = @sizeOf(win32.comctl32.INITCOMMONCONTROLS),
                 .dwICC = win32.comctl32.ICC.WIN95_CLASSES |
-                    win32.comctl32.ICC.STANDARD_CLASSES,
+                    win32.comctl32.ICC.STANDARD_CLASSES |
+                    win32.comctl32.ICC.LISTVIEW_CLASSES |
+                    win32.comctl32.ICC.TREEVIEW_CLASSES,
             };
             _ = win32.comctl32.InitCommonControlsEx(&icc);
         }

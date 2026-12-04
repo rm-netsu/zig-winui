@@ -44,7 +44,7 @@ fn onClick(win: *winui.Window, e: *winui.events.ClickEvent) void {
 
 ```
 
-Full example — `examples/demo.zig`: controls, layout, menus with hotkeys, context menu, file dialogs, timer, dark mode, and window close confirmation.
+Full example — `examples/demo.zig`: controls, layout, menus with hotkeys, context menu, file dialogs, timer, ListView table and TreeView hierarchy, dark mode, and window close confirmation.
 
 ## Architecture
 
@@ -63,18 +63,22 @@ src/
 ├── theme.zig           dark mode: DWM + uxtheme + WM_CTLCOLOR
 ├── menu.zig            MenuBar/Menu: checkboxes, accelerators, TPM_RETURNCMD
 ├── dialogs.zig         MessageBox and open/save file dialogs
-├── window.zig          window: wndProc, WM_COMMAND routing,
+├── window.zig          window: wndProc, WM_COMMAND and WM_NOTIFY routing,
 │                       WM_DPICHANGED, WM_CTLCOLOR*, layout, timers
 ├── app.zig             App: DPI awareness, window class, comctl6 via
 │                       runtime activation context, message loop
 ├── controls/           Button, Label, Edit, CheckBox, RadioButton,
-│                       ListBox, ComboBox (first fields are `base: Widget`,
+│                       ListBox, ComboBox, ListView, TreeView
+│                       (first fields are `base: Widget`,
 │                       polymorphism via @fieldParentPtr)
+├── api_check.zig       compilation check of the entire public API
+│                       (zig build -Dtarget=...-windows api-check)
 ├── tests.zig           aggregator for pure unit tests
 └── win32/              LOW-LEVEL LAYER: base (types/macros),
     kernel32, user32 (all WM/WS/BS/ES/LB/CB/... constants), gdi32,
-    comctl32 (InitCommonControlsEx, subclassing), comdlg32, uxtheme,
-    dwmapi, advapi32
+    comctl32 (common controls: initialization, subclassing,
+    ListView/TreeView messages, notifications, and structures),
+    comdlg32, uxtheme, dwmapi, advapi32
 
 ```
 
@@ -91,6 +95,39 @@ btn.onClick = .init(self, myFn); // shorthand form
 ```
 
 Events are passed by pointer. **Mutable** events allow canceling platform actions: setting `CloseEvent.cancelled = true` keeps the window open; `SelectionEvent.text()` carries the text of the selected item without allocations (using the event's internal buffer).
+
+### Item Views (ListView, TreeView)
+
+Two comctl32 views are built on top of `WM_NOTIFY` routing in the parent window:
+
+* **ListView** — table (report view) with columns, multi-selection,
+  checkboxes, `lParam` user data, and column-header click events:
+
+```zig
+const list = try window.addListView(.{
+    .columns = &.{
+        .{ .text = "Name", .width = 140 },
+        .{ .text = "Size", .width = 80, .alignment = .right },
+    },
+    .checkboxes = true,
+});
+const i = list.add("notes.txt");
+list.setItemText(i, 1, "2 KB");
+list.setChecked(i, true);
+list.onItemActivate = .init(self, onOpen); // double-click/Enter
+```
+
+* **TreeView** — hierarchy with `+/-` buttons, connector lines,
+  expansion control, checkboxes, and user data:
+
+```zig
+const tree = try window.addTreeView(.{});
+const root = tree.insert(.{ .text = "Settings", .expanded = true });
+_ = tree.insertChild(root, "Appearance");
+tree.onSelection = .init(self, onTreeSelected); // e.text() - the item
+```
+
+Column widths are specified in 96-DPI pixels and scale with the monitor. Dark mode uses uxtheme (`DarkMode_Explorer`) plus the views' own color messages; in light mode the system colors are used.
 
 ### Layout
 
@@ -161,22 +198,24 @@ exe.root_module.addImport("winui", winui_dep.module("winui"));
 
 The package depends on the system libraries `user32 gdi32 comctl32 comdlg32 uxtheme dwmapi advapi32`—the library module links them automatically, so the consumer doesn't need to specify anything (see `build.zig`).
 
-Demo and static library:
+Demo, static library, and API check:
 
 ```sh
 zig build -Dtarget=x86_64-windows   # -> zig-out/{lib/winui.a, bin/winui-demo.exe}
 zig build test                      # pure logic unit tests (any host)
+zig build -Dtarget=x86_64-windows api-check  # the entire public API compiles
 
 ```
 
-## Status and Limitations v0.1.0
+## Status and Limitations v0.2.0
 
-Implemented: windows, message classes, `WM_COMMAND` routing, 7 standard controls, layout, menus + accelerators, context menus, `MessageBox`, file dialogs, fonts, DPI (PMv2), dark mode, timers, binary macros, and complete bindings for 8 DLLs.
+Implemented: windows, message classes, `WM_COMMAND` and `WM_NOTIFY` routing, 9 standard controls (including the ListView table and TreeView hierarchy), layout, menus + accelerators, context menus, `MessageBox`, file dialogs, fonts, DPI (PMv2), dark mode, timers, binary macros, and complete bindings for 8 DLLs (incl. the ListView/TreeView message set).
 
 Current version limitations (intentional, documented):
 
 * 64-bit targets only (`GetWindowLongPtrW` does not exist in the 32-bit user32 export);
+* no image lists: ListView/TreeView items are text-only (checkboxes are supported; icons can be added later via the raw `win32.comctl32` layer);
+* GDI rendering (custom `onDraw`) is not included—the `win32.gdi32` layer allows implementing it on top;
 * no high-level subclassing (`win32.comctl32.SetWindowSubclass` is available directly underneath);
-* GDI rendering (custom `onDraw`) and ListView/TreeView are not included—the `win32.gdi32` layer allows implementing them on top;
-* multi-selection in file dialogs and list controls is not supported;
+* multi-selection in file dialogs is not supported (in lists it is);
 * dark mode for combo boxes is partial (a Windows limitation itself for classic control drop-down lists).

@@ -30,6 +30,8 @@ const CheckBox = @import("controls/checkbox.zig").CheckBox;
 const RadioButton = @import("controls/radio.zig").RadioButton;
 const ListBox = @import("controls/listbox.zig").ListBox;
 const ComboBox = @import("controls/combobox.zig").ComboBox;
+const ListView = @import("controls/listview.zig").ListView;
+const TreeView = @import("controls/treeview.zig").TreeView;
 
 pub const WindowOptions = struct {
     title: []const u8 = "winui",
@@ -249,6 +251,12 @@ pub const Window = struct {
     pub fn addComboBox(self: *Window, opts: ComboBox.Options) errors.Error!*ComboBox {
         return ComboBox.create(self, opts);
     }
+    pub fn addListView(self: *Window, opts: ListView.Options) errors.Error!*ListView {
+        return ListView.create(self, opts);
+    }
+    pub fn addTreeView(self: *Window, opts: TreeView.Options) errors.Error!*TreeView {
+        return TreeView.create(self, opts);
+    }
 
     // -----------------------------------------------------------------------
     // Layout
@@ -355,6 +363,7 @@ pub const Window = struct {
         _ = theme.applyDarkTitlebar(self.handle, dark);
         for (self.children.items) |w| {
             theme.applyToWidget(w, dark);
+            if (w.vtable.applyTheme) |f| f(w, dark);
         }
         _ = win32.user32.InvalidateRect(self.handle, null, win32.TRUE);
     }
@@ -505,6 +514,23 @@ pub const Window = struct {
                     return 0;
                 }
                 return 0;
+            },
+
+            win32.user32.WM.NOTIFY => {
+                // comctl32 control notifications (ListView, TreeView, ...):
+                // delivered to the control by hwndFrom/idFrom
+                if (lp != 0) {
+                    const hdr: *const win32.comctl32.NMHDR =
+                        @ptrFromInt(@as(usize, @bitCast(lp)));
+                    const child = self.findChildByHandle(hdr.hwndFrom) orelse
+                        self.findChildById(@truncate(hdr.idFrom));
+                    if (child) |w| {
+                        if (w.vtable.notify) |notify_fn| {
+                            return notify_fn(w, hdr);
+                        }
+                    }
+                }
+                return win32.user32.DefWindowProcW(hwnd, msg, wp, lp);
             },
 
             win32.user32.WM.CONTEXTMENU => {
