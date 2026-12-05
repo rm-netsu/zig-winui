@@ -207,9 +207,13 @@ zig build -Dtarget=x86_64-windows api-check  # the entire public API compiles
 
 ```
 
-## Status and Limitations v0.2.0
+## Status and Limitations v0.2.1
 
 Implemented: windows, message classes, `WM_COMMAND` and `WM_NOTIFY` routing, 9 standard controls (including the ListView table and TreeView hierarchy), layout, menus + accelerators, context menus, `MessageBox`, file dialogs, fonts, DPI (PMv2), dark mode, timers, binary macros, and complete bindings for 8 DLLs (incl. the ListView/TreeView message set).
+
+### Changelog
+
+* **v0.2.1** — fixed a startup crash (segfault at the first `TreeView.insert`): the `TVI_ROOT`/`TVI_LAST`/`TVI_SORT` sentinel constants in `win32.comctl32` were 32-bit patterns; correct are sign-extended SDK values `-0x10000`/`-0xFFFE`/`-0xFFFD` (`TVI_FIRST` was correct). On real Windows comctl32 the wrong values are dereferenced as item pointers and terminate the process. Also: clamped a potential out-of-bounds in `ComboBox` width measurement.
 
 Current version limitations (intentional, documented):
 

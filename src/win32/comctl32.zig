@@ -339,17 +339,21 @@ pub inline fn STATEIMAGEMASKTOINDEX(state: UINT) UINT {
 pub const HTREEITEM = *opaque {};
 
 /// Sentinels for the position of an item (TVI_*).
+/// Values from commctrl.h: sign-extended negative constants
+/// ((HTREEITEM)(ULONG_PTR)-0x10000 etc.), not 32-bit patterns.
 pub const TVI = struct {
     /// Parent for top-level items / deletion of the entire tree.
-    pub const ROOT: ?HTREEITEM = @ptrFromInt(0xFFFF_0000);
+    pub const ROOT: ?HTREEITEM = @ptrFromInt(@as(usize, @bitCast(
+        @as(isize, -0x10000),
+    )));
     pub const FIRST: ?HTREEITEM = @ptrFromInt(@as(usize, @bitCast(
         @as(isize, -0xFFFF),
     )));
     pub const LAST: ?HTREEITEM = @ptrFromInt(@as(usize, @bitCast(
-        @as(isize, -1),
+        @as(isize, -0xFFFE),
     )));
     pub const SORT: ?HTREEITEM = @ptrFromInt(@as(usize, @bitCast(
-        @as(isize, -2),
+        @as(isize, -0xFFFD),
     )));
 };
 
@@ -551,16 +555,26 @@ test "notification codes are negative in UINT representation" {
 }
 
 test "TVI sentinels" {
+    // (HTREEITEM)(ULONG_PTR)-0x10000, -0xFFFF, -0xFFFE, -0xFFFD:
+    // sign-extended negatives, identical to the SDK values.
     try testing.expectEqual(
-        @as(usize, 0xFFFF_0000),
+        @as(usize, 0xFFFF_FFFF_FFFF_0000),
         @intFromPtr(TVI.ROOT orelse unreachable),
-    );
-    try testing.expectEqual(
-        @as(usize, 0xFFFF_FFFF_FFFF_FFFF),
-        @intFromPtr(TVI.LAST orelse unreachable),
     );
     try testing.expectEqual(
         @as(usize, 0xFFFF_FFFF_FFFF_0001),
         @intFromPtr(TVI.FIRST orelse unreachable),
     );
+    try testing.expectEqual(
+        @as(usize, 0xFFFF_FFFF_FFFF_0002),
+        @intFromPtr(TVI.LAST orelse unreachable),
+    );
+    try testing.expectEqual(
+        @as(usize, 0xFFFF_FFFF_FFFF_0003),
+        @intFromPtr(TVI.SORT orelse unreachable),
+    );
+    // sentinels must not collide with 32-bit zero-extended patterns,
+    // which the control would take for real item pointers
+    try testing.expect(@intFromPtr(TVI.ROOT orelse unreachable) != 0xFFFF_0000);
+    try testing.expect(@intFromPtr(TVI.LAST orelse unreachable) != 0xFFFF_FFFF_FFFF_FFFF);
 }

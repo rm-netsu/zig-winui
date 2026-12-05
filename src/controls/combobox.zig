@@ -222,8 +222,9 @@ pub const ComboBox = struct {
                 @bitCast(@intFromPtr(&wide)),
             );
             if (res <= 0) continue;
+            // clamp to len-1: the slice takes the terminator from buf[len]
             const len: usize = @intCast(
-                @min(res, @as(win32.LRESULT, @intCast(wide.len))),
+                @min(res, @as(win32.LRESULT, @intCast(wide.len - 1))),
             );
             const s = w.measureWideText(wide[0..len :0]);
             if (s.w > width) width = s.w;
