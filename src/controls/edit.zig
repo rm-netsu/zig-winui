@@ -165,9 +165,9 @@ pub const Edit = struct {
     }
 
     fn measureFn(w: *widget.Widget) geometry.Size {
-        // font line height + EDIT border padding
-        const line = w.measureCurrentText(0, 0);
-        return .{ .w = @max(line.w, 120), .h = line.h + 8 };
+        // font line height + EDIT border padding; the window text is
+        // the (initially empty) content, so measure the font line itself
+        return .{ .w = 120, .h = w.measureLineHeight() + 8 };
     }
 
     const vtable = widget.Widget.VTable{

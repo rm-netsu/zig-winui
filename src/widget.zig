@@ -293,6 +293,16 @@ pub const Widget = struct {
         return .{ .w = s.w + pad_x, .h = s.h + pad_y };
     }
 
+    /// Height of a single line of the control's current font (with a
+    /// conservative lower bound). The "natural" size basis for controls
+    /// whose content is NOT the window text - Edit, ListBox, ListView,
+    /// TreeView, ComboBox: `measureCurrentText` would measure an empty
+    /// string there (their window text is unrelated to the content).
+    pub fn measureLineHeight(self: *const Widget) i32 {
+        const s = self.measureText("Ag");
+        return @max(s.h, 8);
+    }
+
     /// Measures UTF-16 text using the control's current font - for measuring
     /// list items without converting to UTF-8.
     pub fn measureWideText(

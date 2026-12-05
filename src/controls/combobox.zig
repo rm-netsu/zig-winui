@@ -229,8 +229,8 @@ pub const ComboBox = struct {
             const s = w.measureWideText(wide[0..len :0]);
             if (s.w > width) width = s.w;
         }
-        const line = w.measureCurrentText(0, 0);
-        return .{ .w = width + 28, .h = line.h + 8 };
+        const line = w.measureLineHeight();
+        return .{ .w = width + 28, .h = line + 8 };
     }
 
     const vtable = widget.Widget.VTable{

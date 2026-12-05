@@ -198,6 +198,7 @@ pub const App = struct {
             );
             if (r <= 0) break; // WM_QUIT or error
             if (self.translateAcceleratorFor(&msg)) continue;
+            if (self.dialogKeysFor(&msg)) continue;
             _ = win32.user32.TranslateMessage(&msg);
             _ = win32.user32.DispatchMessageW(&msg);
         }
@@ -228,6 +229,7 @@ pub const App = struct {
         }
         if (msg.message == win32.user32.WM.QUIT) return false;
         if (self.translateAcceleratorFor(&msg)) return true;
+        if (self.dialogKeysFor(&msg)) return true;
         _ = win32.user32.TranslateMessage(&msg);
         _ = win32.user32.DispatchMessageW(&msg);
         return true;
@@ -254,6 +256,27 @@ pub const App = struct {
                     ) != 0;
                 }
                 return false;
+            }
+        }
+        return false;
+    }
+
+    /// Dialog-like keyboard processing for winui windows: Enter activates
+    /// the default button (DM_GETDEFID is answered by the window),
+    /// Tab/arrows navigate between controls. Only keyboard messages and
+    /// only for our own top-level windows: system dialogs (MessageBox,
+    /// FileDialog...) keep their own loop untouched.
+    fn dialogKeysFor(self: *App, msg: *win32.MSG) bool {
+        if (msg.message < win32.user32.WM.KEYFIRST or
+            msg.message > win32.user32.WM.KEYLAST) return false;
+        const hwnd = msg.hwnd orelse return false;
+        var top = hwnd;
+        while (win32.user32.GetParent(top)) |parent| top = parent;
+        for (self.windows.items) |w| {
+            if (w.handle == top) {
+                return win32.boolOf(
+                    win32.user32.IsDialogMessageW(top, msg),
+                );
             }
         }
         return false;

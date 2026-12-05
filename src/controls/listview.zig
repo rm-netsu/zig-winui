@@ -571,9 +571,10 @@ pub const ListView = struct {
     }
 
     fn measureFn(w: *widget.Widget) geometry.Size {
-        // "natural" size: ~6 font lines + header
-        const line = w.measureCurrentText(0, 0);
-        return .{ .w = 240, .h = line.h * 6 + line.h + 10 };
+        // "natural" size: ~6 font lines + header (the control's window
+        // text is unrelated to the items - measure the font line itself)
+        const line = w.measureLineHeight();
+        return .{ .w = 240, .h = line * 6 + line + 10 };
     }
 
     const vtable = widget.Widget.VTable{

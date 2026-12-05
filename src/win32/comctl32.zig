@@ -241,7 +241,10 @@ pub const LVM = struct {
     pub const SETITEMSTATE: UINT = FIRST + 43;
     pub const GETITEMSTATE: UINT = FIRST + 44;
     pub const GETSELECTEDCOUNT: UINT = FIRST + 48;
-    pub const INSERTITEMW: UINT = FIRST + 51;
+    /// LVM_INSERTITEMA is LVM_FIRST + 7, the W versions are +70
+    /// (INSERTITEMW = 0x104D). +51 would be LVM_GETITEMSPACING: items
+    /// would silently not be inserted.
+    pub const INSERTITEMW: UINT = FIRST + 77;
     pub const SETEXTENDEDLISTVIEWSTYLE: UINT = FIRST + 54;
     pub const GETEXTENDEDLISTVIEWSTYLE: UINT = FIRST + 55;
     pub const GETITEMW: UINT = FIRST + 75;
@@ -552,6 +555,35 @@ test "notification codes are negative in UINT representation" {
     // codes within one family do not collide
     try testing.expect(LVN.ITEMCHANGED != LVN.ITEMACTIVATE);
     try testing.expect(TVN.SELCHANGED != TVN.ITEMEXPANDING);
+}
+
+test "LVM and TVM message numbers match the SDK headers" {
+    // LVM (LVM_FIRST = 0x1000): commctrl.h values; the W text messages are
+    // A + 70 (GETITEMA = +5, SETITEMA = +6, INSERTITEMA = +7, ...)
+    try testing.expectEqual(@as(UINT, 0x1001), LVM.SETBKCOLOR);
+    try testing.expectEqual(@as(UINT, 0x1004), LVM.GETITEMCOUNT);
+    try testing.expectEqual(@as(UINT, 0x100C), LVM.GETNEXTITEM);
+    try testing.expectEqual(@as(UINT, 0x1013), LVM.ENSUREVISIBLE);
+    try testing.expectEqual(@as(UINT, 0x102B), LVM.SETITEMSTATE);
+    try testing.expectEqual(@as(UINT, 0x102C), LVM.GETITEMSTATE);
+    try testing.expectEqual(@as(UINT, 0x1030), LVM.GETSELECTEDCOUNT);
+    try testing.expectEqual(@as(UINT, 0x1036), LVM.SETEXTENDEDLISTVIEWSTYLE);
+    try testing.expectEqual(@as(UINT, 0x104B), LVM.GETITEMW);
+    try testing.expectEqual(@as(UINT, 0x104C), LVM.SETITEMW);
+    try testing.expectEqual(@as(UINT, 0x104D), LVM.INSERTITEMW); // +77, NOT +51
+    try testing.expectEqual(@as(UINT, 0x1060), LVM.SETCOLUMNW);
+    try testing.expectEqual(@as(UINT, 0x1061), LVM.INSERTCOLUMNW);
+    try testing.expectEqual(@as(UINT, 0x1073), LVM.GETITEMTEXTW);
+    try testing.expectEqual(@as(UINT, 0x1074), LVM.SETITEMTEXTW);
+
+    // TVM (TV_FIRST = 0x1100): the A/W delta here is +50/+62/+63
+    try testing.expectEqual(@as(UINT, 0x1101), TVM.DELETEITEM);
+    try testing.expectEqual(@as(UINT, 0x1102), TVM.EXPAND);
+    try testing.expectEqual(@as(UINT, 0x110A), TVM.GETNEXTITEM);
+    try testing.expectEqual(@as(UINT, 0x110B), TVM.SELECTITEM);
+    try testing.expectEqual(@as(UINT, 0x1132), TVM.INSERTITEMW);
+    try testing.expectEqual(@as(UINT, 0x113E), TVM.GETITEMW);
+    try testing.expectEqual(@as(UINT, 0x113F), TVM.SETITEMW);
 }
 
 test "TVI sentinels" {

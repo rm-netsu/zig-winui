@@ -660,6 +660,23 @@ pub const Window = struct {
                 return 0;
             },
 
+            // IsDialogMessage (app message loop) uses this to find the
+            // default button on Enter: the first child button with
+            // BS_DEFPUSHBUTTON (`Button.Options.is_default`).
+            win32.user32.DM.GETDEFID => {
+                for (self.children.items) |w| {
+                    if ((w.style() & win32.user32.BS.TYPEMASK) ==
+                        win32.user32.BS.DEFPUSHBUTTON)
+                    {
+                        return win32.base.MAKELRESULT(
+                            @truncate(w.id),
+                            @truncate(win32.user32.DC.HASDEFID),
+                        );
+                    }
+                }
+                return 0; // no default button
+            },
+
             win32.user32.WM.THEMECHANGED => {
                 // recreate brushes (DWM attribute may have been reset)
                 _ = theme.applyDarkTitlebar(self.handle, self.is_dark);

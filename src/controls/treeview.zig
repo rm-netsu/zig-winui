@@ -545,9 +545,9 @@ pub const TreeView = struct {
     }
 
     fn measureFn(w: *widget.Widget) geometry.Size {
-        // "natural" size: ~6 font lines
-        const line = w.measureCurrentText(0, 0);
-        return .{ .w = 200, .h = line.h * 6 + 8 };
+        // "natural" size: ~6 font lines (a tree has no window text of
+        // its own - measure a sample line of the font)
+        return .{ .w = 200, .h = w.measureLineHeight() * 6 + 8 };
     }
 
     const vtable = widget.Widget.VTable{

@@ -168,12 +168,14 @@ pub inline fn MAKELPARAM(lo: WORD, hi: WORD) LPARAM {
     return @bitCast((@as(usize, hi) << 16) | @as(usize, lo));
 }
 
-pub inline fn MAKEWPARAM(lo: WORD, hi: WORD) WPARAM {
-    return (@as(usize, hi) << 16) | @as(usize, lo);
-}
-
+/// Packs a WORD pair into an LRESULT (e.g. the DM_GETDEFID answer:
+/// MAKELRESULT(id, DC_HASDEFID)).
 pub inline fn MAKELRESULT(lo: WORD, hi: WORD) LRESULT {
     return @bitCast((@as(usize, hi) << 16) | @as(usize, lo));
+}
+
+pub inline fn MAKEWPARAM(lo: WORD, hi: WORD) WPARAM {
+    return (@as(usize, hi) << 16) | @as(usize, lo);
 }
 
 /// Classic MAKEINTRESOURCE macro: an integer reinterpreted as a resource

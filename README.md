@@ -207,12 +207,13 @@ zig build -Dtarget=x86_64-windows api-check  # the entire public API compiles
 
 ```
 
-## Status and Limitations v0.2.1
+## Status and Limitations v0.2.2
 
-Implemented: windows, message classes, `WM_COMMAND` and `WM_NOTIFY` routing, 9 standard controls (including the ListView table and TreeView hierarchy), layout, menus + accelerators, context menus, `MessageBox`, file dialogs, fonts, DPI (PMv2), dark mode, timers, binary macros, and complete bindings for 8 DLLs (incl. the ListView/TreeView message set).
+Implemented: windows, message classes, `WM_COMMAND` and `WM_NOTIFY` routing, 9 standard controls (including the ListView table and TreeView hierarchy), layout, menus + accelerators, context menus, `MessageBox`, file dialogs, fonts, DPI (PMv2), dark mode, timers, binary macros, and complete bindings for 8 DLLs (incl. the ListView/TreeView message set). Keyboard: Enter activates the default button (`Button.Options.is_default`), Tab/arrows navigate controls.
 
 ### Changelog
 
+* **v0.2.2** — fixed three demo-visible defects from v0.2.1: (1) `ListView` items were silently not inserted — `LVM_INSERTITEMW` in `win32.comctl32` was mistyped as `LVM_FIRST + 51` (that number is `LVM_GETITEMSPACING`); the correct SDK value is `LVM_FIRST + 77` (0x104D, the A→W offset for the text messages is +70); message numbers are now pinned by a unit test. (2) The "natural" size of item controls (Edit, ListBox, ListView, TreeView, ComboBox) was measured via the control's window text, which is unrelated to their content and usually empty — an empty `ListBox` collapsed to an ~8px strip (the "squashed event log"); now measured from the font line height (`Widget.measureLineHeight`). (3) Enter in an edit did not trigger the default button: a plain window (not a real dialog) needs `IsDialogMessage` in the pump plus a `DM_GETDEFID` answer — both are now part of `App.run`/`App.runOnce` and the window procedure (applies only to keyboard messages of winui windows; system dialogs are unaffected). Also added: `WM.KEYFIRST`/`KEYLAST`, `DM`/`DC` constants, `IsDialogMessageW`, `MAKELRESULT` bindings.
 * **v0.2.1** — fixed a startup crash (segfault at the first `TreeView.insert`): the `TVI_ROOT`/`TVI_LAST`/`TVI_SORT` sentinel constants in `win32.comctl32` were 32-bit patterns; correct are sign-extended SDK values `-0x10000`/`-0xFFFE`/`-0xFFFD` (`TVI_FIRST` was correct). On real Windows comctl32 the wrong values are dereferenced as item pointers and terminate the process. Also: clamped a potential out-of-bounds in `ComboBox` width measurement.
 
 Current version limitations (intentional, documented):

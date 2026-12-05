@@ -204,9 +204,9 @@ pub const ListBox = struct {
     }
 
     fn measureFn(w: *widget.Widget) geometry.Size {
-        // "natural" height ~ 6 font lines
-        const line = w.measureCurrentText(0, 0);
-        return .{ .w = 140, .h = line.h * 6 + 8 };
+        // "natural" height ~ 6 font lines (a list box has no window
+        // text of its own - measure a sample line of the font)
+        return .{ .w = 140, .h = w.measureLineHeight() * 6 + 8 };
     }
 
     const vtable = widget.Widget.VTable{

@@ -66,6 +66,9 @@ pub const WM = struct {
     pub const NCHITTEST: UINT = 0x0084;
     pub const NCPAINT: UINT = 0x0085;
     pub const NCACTIVATE: UINT = 0x0086;
+    /// Bounds of the keyboard message range (WM_KEYFIRST..WM_KEYLAST).
+    pub const KEYFIRST: UINT = 0x0100;
+    pub const KEYLAST: UINT = 0x0108;
     pub const KEYDOWN: UINT = 0x0100;
     pub const KEYUP: UINT = 0x0101;
     pub const CHAR: UINT = 0x0102;
@@ -310,6 +313,18 @@ pub const BM = struct {
     pub const CLICK: UINT = 0x00F5;
     pub const GETIMAGE: UINT = 0x00F6;
     pub const SETIMAGE: UINT = 0x00F7;
+};
+
+/// Dialog Manager messages (WM_USER-based, any window can answer).
+pub const DM = struct {
+    /// Returns MAKELRESULT(id, DC.HASDEFID) for the default button.
+    pub const GETDEFID: UINT = 0x0400; // WM_USER + 0
+    pub const SETDEFID: UINT = 0x0401;
+};
+
+/// Marker in the HIWORD of the DM_GETDEFID answer.
+pub const DC = struct {
+    pub const HASDEFID: UINT = 0x1234;
 };
 
 pub const BST = struct {
@@ -912,6 +927,12 @@ pub extern "user32" fn TranslateMessage(
 pub extern "user32" fn DispatchMessageW(
     lpMsg: *const base.MSG,
 ) callconv(.winapi) LRESULT;
+/// Dialog-like keyboard processing (Enter = default button, Tab/arrows
+/// navigation) for a regular window whose wndProc answers DM_GETDEFID.
+pub extern "user32" fn IsDialogMessageW(
+    hWndDlg: HWND,
+    lpMsg: *base.MSG,
+) callconv(.winapi) BOOL;
 pub extern "user32" fn PostQuitMessage(nExitCode: INT) callconv(.winapi) void;
 pub extern "user32" fn PostMessageW(
     hWnd: ?HWND,
