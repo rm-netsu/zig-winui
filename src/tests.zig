@@ -8,6 +8,7 @@
 test {
     _ = @import("win32/base.zig"); // bit macros - pure math
     _ = @import("win32/comctl32.zig"); // state-image masks, sentinels - pure
+    _ = @import("win32/user32.zig"); // DM/DC dialog-manager constants - pure
     _ = @import("geometry.zig");
     _ = @import("strings.zig");
     _ = @import("events.zig");

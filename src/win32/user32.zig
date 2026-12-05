@@ -324,7 +324,12 @@ pub const DM = struct {
 
 /// Marker in the HIWORD of the DM_GETDEFID answer.
 pub const DC = struct {
-    pub const HASDEFID: UINT = 0x1234;
+    /// WinUser.h: `#define DC_HASDEFID 0x534B`.
+    /// `IsDialogMessage` compares the answer's HIWORD with this value
+    /// EXACTLY - any other value reads as "no default button" and Enter
+    /// is silently dropped (verified against Wine, ReactOS, and the
+    /// mingw-w64 copies of the SDK header).
+    pub const HASDEFID: UINT = 0x534B;
 };
 
 pub const BST = struct {
@@ -1189,3 +1194,28 @@ pub extern "user32" fn GetSystemMetricsForDpi(
     nIndex: INT,
     dpi: UINT,
 ) callconv(.winapi) INT;
+
+// ===========================================================================
+// Tests (pure constants only; pulled into the test build by src/tests.zig -
+// lazy analysis keeps the extern functions above out of the test binary)
+// ===========================================================================
+
+test "DM_GETDEFID protocol matches the SDK headers" {
+    const std = @import("std");
+    const testing = std.testing;
+
+    // Dialog Manager messages are WM_USER-based: DM_GETDEFID = WM_USER + 0.
+    try testing.expectEqual(@as(UINT, 0x0400), DM.GETDEFID);
+    try testing.expectEqual(@as(UINT, 0x0401), DM.SETDEFID);
+
+    // The marker: WinUser.h `#define DC_HASDEFID 0x534B`. It used to be
+    // 0x1234 here, IsDialogMessage rejected the DM_GETDEFID answer, and
+    // Enter in an edit did nothing (fixed in v0.2.3).
+    try testing.expectEqual(@as(UINT, 0x534B), DC.HASDEFID);
+
+    // The answer packs the control id in the LOWORD and the marker in the
+    // HIWORD; the word order is part of the protocol.
+    const answer = base.MAKELRESULT(42, DC.HASDEFID);
+    try testing.expectEqual(@as(base.WORD, 42), base.LOWORD(answer));
+    try testing.expectEqual(@as(base.WORD, 0x534B), base.HIWORD(answer));
+}

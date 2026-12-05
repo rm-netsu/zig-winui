@@ -106,4 +106,4 @@ pub const Rect = geometry.Rect;
 pub const Insets = geometry.Insets;
 pub const Handler = events.Handler;
 
-pub const version = "0.2.2";
+pub const version = "0.2.3";
